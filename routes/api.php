@@ -1,10 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Api\V1\Admin\ProductController as AdminProductController;
+use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\OrderController;
+use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\RecommendationController;
 use App\Http\Controllers\Api\V1\Seller\OrderController as SellerOrderController;
+use App\Http\Controllers\Api\V1\Seller\ProductController as SellerProductController;
 use App\Http\Controllers\AuthController;
 use App\Models\Order;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -26,8 +32,12 @@ Route::prefix('v1')->group(function () {
             return $request->user();
         });
 
-        // --- Katalog produk ---
-        // GET /products, GET /products/{product}, GET /categories
+        // --- Katalog produk pembeli ---
+        Route::get('/products', [ProductController::class, 'index']);
+        Route::get('/products/{product}', [ProductController::class, 'show']);
+
+        // --- Kategori pembeli ---
+        Route::get('/categories', [CategoryController::class, 'index']);
 
         // --- Pesanan pembeli ---
         Route::post('/orders', [OrderController::class, 'store'])
@@ -38,6 +48,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/orders/{order}', [OrderController::class, 'show'])
             ->can('view', 'order');
 
+        // --- Rekomendasi produk ---
         Route::get('/recommendations', RecommendationController::class);
 
         // --- Penjual ---
@@ -45,11 +56,19 @@ Route::prefix('v1')->group(function () {
             ->middleware('role:penjual')
             ->group(function () {
 
-                // Produk penjual:
-                // GET/POST /products
-                // PATCH /products/{product}
-                // PATCH /products/{product}/stock
+                // Produk penjual
+                Route::get('/products', [SellerProductController::class, 'index']);
 
+                Route::post('/products', [SellerProductController::class, 'store'])
+                    ->can('create', Product::class);
+
+                Route::patch('/products/{product}', [SellerProductController::class, 'update'])
+                    ->can('update', 'product');
+
+                Route::patch('/products/{product}/stock', [SellerProductController::class, 'updateStock'])
+                    ->can('updateStock', 'product');
+
+                // Pesanan penjual
                 Route::get('/orders', [SellerOrderController::class, 'index']);
 
                 Route::patch('/orders/{order}/status', [
@@ -59,8 +78,26 @@ Route::prefix('v1')->group(function () {
             });
 
         // --- Admin ---
-        // GET/POST /admin/categories
-        // PATCH /admin/products/{product}/deactivate
+        Route::prefix('admin')
+            ->middleware('can:admin')
+            ->group(function () {
+
+                // Kategori admin
+                Route::get('/categories', [AdminCategoryController::class, 'index']);
+
+                Route::post('/categories', [AdminCategoryController::class, 'store']);
+
+                Route::patch('/categories/{category}', [
+                    AdminCategoryController::class,
+                    'update'
+                ]);
+
+                // Menonaktifkan produk
+                Route::patch('/products/{product}/deactivate', [
+                    AdminProductController::class,
+                    'deactivate'
+                ]);
+            });
 
     });
 });
