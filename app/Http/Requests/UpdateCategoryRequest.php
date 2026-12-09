@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class UpdateCategoryRequest extends FormRequest
@@ -10,6 +11,16 @@ class UpdateCategoryRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Nama diganti tanpa slug: slug ikut diperbarui dari nama baru.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (blank($this->input('slug')) && filled($this->input('name'))) {
+            $this->merge(['slug' => Str::slug($this->input('name'))]);
+        }
     }
 
     public function rules(): array

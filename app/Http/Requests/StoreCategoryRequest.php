@@ -3,12 +3,23 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 class StoreCategoryRequest extends FormRequest
 {
     public function authorize(): bool
     {
         return true;
+    }
+
+    /**
+     * Slug opsional: kalau tidak dikirim, dibuat otomatis dari nama.
+     */
+    protected function prepareForValidation(): void
+    {
+        if (blank($this->input('slug')) && filled($this->input('name'))) {
+            $this->merge(['slug' => Str::slug($this->input('name'))]);
+        }
     }
 
     public function rules(): array

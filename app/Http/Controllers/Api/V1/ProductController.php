@@ -44,10 +44,14 @@ class ProductController extends Controller
 
         $product->load(['category', 'seller']);
 
-        ProductView::create([
-            'user_id' => request()->user()->id,
-            'product_id' => $product->id,
-        ]);
+        // Hanya kunjungan pembeli yang dipakai untuk rekomendasi.
+        $user = request()->user();
+        if ($user->hasRole('pembeli')) {
+            ProductView::create([
+                'user_id' => $user->id,
+                'product_id' => $product->id,
+            ]);
+        }
 
         return new ProductResource($product);
     }
